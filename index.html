@@ -128,6 +128,60 @@
 
   .wb-progress{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:2px;color:var(--text-secondary);margin-bottom:10px;text-align:center;}
 
+  .wb-main{display:flex;gap:22px;align-items:flex-start;}
+  .wb-board-col{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;}
+  .wb-side-col{width:230px;flex-shrink:0;}
+  @media (max-width:700px){
+    .wb-main{flex-direction:column;}
+    .wb-side-col{width:100%;}
+  }
+
+  .wb-side-panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:16px 14px 18px;
+    position:relative;
+  }
+  .wb-side-panel::before{
+    content:"";
+    position:absolute;
+    top:-1px;left:16px;right:16px;
+    height:0;
+    border-top:2px dashed var(--border);
+  }
+  .wb-side-title{
+    font-family:'Space Mono',monospace;
+    font-size:11px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--text-secondary);
+    margin:0 0 10px;
+  }
+  .wb-side-count{font-family:'Space Mono',monospace;font-size:20px;color:var(--marigold);margin:0 0 2px;font-weight:700;}
+  .wb-side-count span{font-size:12px;color:var(--text-secondary);font-weight:400;margin-left:4px;}
+  .wb-side-points{font-family:'Space Mono',monospace;font-size:13px;color:var(--present);margin:0 0 14px;font-weight:600;}
+  .wb-btn.wb-ghost.wb-end-btn{border-color:var(--coral);color:var(--coral);}
+  .wb-btn.wb-ghost.wb-end-btn:hover{background:var(--coral);color:var(--paper);border-color:var(--coral);}
+
+  .wb-hist-row{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    padding:7px 0;
+    border-bottom:1px solid var(--border);
+    font-family:'Space Mono',monospace;
+    font-size:12px;
+  }
+  .wb-hist-row:last-child{border-bottom:none;}
+  .wb-hist-main{display:flex;align-items:center;gap:8px;}
+  .wb-hist-word{flex:1;color:var(--paper);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .wb-hist-meta{color:var(--text-secondary);font-size:11px;}
+  .wb-hist-mark{width:14px;text-align:center;flex-shrink:0;}
+  .wb-hist-mark.wb-ok{color:var(--correct);}
+  .wb-hist-mark.wb-fail{color:var(--coral);}
+  .wb-hist-empty{color:var(--text-secondary);font-size:12px;text-align:center;padding:8px 0;}
+
   .wb-board-col{display:flex;flex-direction:column;align-items:center;}
   .wb-board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;margin-bottom:20px;}
   .wb-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
@@ -195,8 +249,38 @@
   td.wb-cell-solved{color:var(--correct);}
   td.wb-cell-failed{color:var(--coral);}
   .wb-results-total{font-family:'Space Mono',monospace;font-size:13px;color:var(--marigold);margin:16px 0 0;}
+  .wb-results-score{
+    font-family:'Space Mono',monospace;
+    font-size:clamp(22px,6vw,30px);
+    font-weight:700;
+    color:var(--marigold);
+    margin:0 0 18px;
+  }
+  .wb-results-score span{font-size:13px;color:var(--text-secondary);font-weight:400;margin-left:6px;}
 
   .wb-hidden{display:none !important;}
+
+  .wb-confirm-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.6);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    z-index:1000;
+  }
+  .wb-confirm-box{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:24px;
+    max-width:360px;
+    width:100%;
+    text-align:center;
+  }
+  .wb-confirm-text{color:var(--text-primary);font-size:15px;line-height:1.5;margin:0 0 20px;}
+  .wb-confirm-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
 </style>
 </head>
 <body>
@@ -205,7 +289,7 @@
 
     <div class="wb-header">
       <h1 class="wb-title">WORD<span>BOUT</span></h1>
-      <div class="wb-tag">SOLO</div>
+      <div class="wb-tag">LFC NONWORK</div>
     </div>
 
     <!-- LANDING -->
@@ -223,12 +307,23 @@
     <!-- PLAY -->
     <div id="wb-play" class="wb-hidden">
       <div class="wb-message" id="wb-message"></div>
-      <div class="wb-board-col">
-        <div class="wb-progress" id="wb-progress"></div>
-        <div class="wb-board" id="wb-board"></div>
-        <div class="wb-keyboard" id="wb-keyboard"></div>
-        <div class="wb-board-actions">
-          <button class="wb-btn wb-ghost" id="wb-restart-btn">Restart with new words</button>
+      <div class="wb-main">
+        <div class="wb-board-col">
+          <div class="wb-progress" id="wb-progress"></div>
+          <div class="wb-board" id="wb-board"></div>
+          <div class="wb-keyboard" id="wb-keyboard"></div>
+          <div class="wb-board-actions">
+            <button class="wb-btn wb-ghost" id="wb-restart-btn">Restart with new words</button>
+            <button class="wb-btn wb-ghost wb-end-btn" id="wb-end-btn">End game</button>
+          </div>
+        </div>
+        <div class="wb-side-col">
+          <div class="wb-side-panel">
+            <p class="wb-side-title">Your progress</p>
+            <p class="wb-side-count" id="wb-side-count"></p>
+            <p class="wb-side-points" id="wb-side-points"></p>
+            <div id="wb-side-history"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -236,6 +331,7 @@
     <!-- RESULTS -->
     <div id="wb-results" class="wb-panel wb-hidden">
       <p class="wb-sub" id="wb-results-heading" style="margin-bottom:16px;"></p>
+      <p class="wb-results-score" id="wb-results-score"></p>
       <div class="wb-table-wrap"><table class="wb-results-table" id="wb-results-table"></table></div>
       <p class="wb-results-total" id="wb-results-total"></p>
       <div class="wb-name-row" style="margin-top:20px;">
@@ -243,6 +339,17 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- CONFIRM MODAL (custom, doesn't rely on the browser's native confirm dialog) -->
+  <div id="wb-confirm-overlay" class="wb-confirm-overlay wb-hidden">
+    <div class="wb-confirm-box">
+      <p id="wb-confirm-text" class="wb-confirm-text"></p>
+      <div class="wb-confirm-actions">
+        <button id="wb-confirm-yes" class="wb-btn">Yes, continue</button>
+        <button id="wb-confirm-no" class="wb-btn wb-ghost">Cancel</button>
+      </div>
+    </div>
   </div>
 
 <script>
@@ -262,7 +369,7 @@
 
   var STORAGE_KEY = "wordbout-solo-v1";
   var MAX_GUESSES = 6;
-  var WORDS_PER_GAME = 6;
+  var WORDS_PER_GAME = 20;
 
   var gameState = null;   // persisted: {name, wordList, currentIndex, guessCount, wordStartedAt, history, finished}
   var board = [];         // guesses for the CURRENT word only
@@ -281,10 +388,19 @@
     board: document.getElementById('wb-board'),
     keyboard: document.getElementById('wb-keyboard'),
     restartBtn: document.getElementById('wb-restart-btn'),
+    endBtn: document.getElementById('wb-end-btn'),
+    sideCount: document.getElementById('wb-side-count'),
+    sidePoints: document.getElementById('wb-side-points'),
+    sideHistory: document.getElementById('wb-side-history'),
     resultsHeading: document.getElementById('wb-results-heading'),
+    resultsScore: document.getElementById('wb-results-score'),
     resultsTable: document.getElementById('wb-results-table'),
     resultsTotal: document.getElementById('wb-results-total'),
     playAgainBtn: document.getElementById('wb-playagain-btn'),
+    confirmOverlay: document.getElementById('wb-confirm-overlay'),
+    confirmText: document.getElementById('wb-confirm-text'),
+    confirmYes: document.getElementById('wb-confirm-yes'),
+    confirmNo: document.getElementById('wb-confirm-no'),
   };
 
   /* ---------- persistence (local to this browser only) ---------- */
@@ -346,6 +462,11 @@
     var s = totalSec % 60;
     return m + ':' + (s<10?'0':'') + s;
   }
+  function computePoints(guessCount, solved){
+    if(!solved) return 0;
+    var pts = (MAX_GUESSES + 1) - guessCount; // 1st try -> 6, 2nd -> 5, ... 6th -> 1
+    return Math.max(0, pts);
+  }
   function escapeHtml(str){
     var d = document.createElement('div');
     d.textContent = str;
@@ -360,6 +481,28 @@
     }
   }
   function clearMessage(){ el.message.classList.remove('wb-show'); }
+
+  /* ---------- custom confirm modal (avoids native confirm(), which some
+     embedded/sandboxed viewers silently block) ---------- */
+  var confirmOpen = false;
+  function showConfirm(text, onYes){
+    if(confirmOpen) return; // ignore re-triggers (e.g. holding Enter) while a prompt is already up
+    confirmOpen = true;
+    el.confirmText.textContent = text;
+    el.confirmOverlay.classList.remove('wb-hidden');
+
+    function cleanup(){
+      confirmOpen = false;
+      el.confirmOverlay.classList.add('wb-hidden');
+      el.confirmYes.removeEventListener('click', yesHandler);
+      el.confirmNo.removeEventListener('click', noHandler);
+    }
+    function yesHandler(){ cleanup(); onYes(); }
+    function noHandler(){ cleanup(); }
+
+    el.confirmYes.addEventListener('click', yesHandler);
+    el.confirmNo.addEventListener('click', noHandler);
+  }
 
   /* ---------- keyboard ---------- */
   var KB_ROWS = [
@@ -424,8 +567,45 @@
     var rowEl = el.board.querySelector('[data-row="' + board.length + '"]');
     if(rowEl){ rowEl.classList.add('wb-shake'); setTimeout(function(){ rowEl.classList.remove('wb-shake'); }, 400); }
   }
-  function renderProgress(){
-    el.progress.textContent = 'WORD ' + (gameState.currentIndex + 1) + ' OF ' + gameState.wordList.length;
+  var timerIntervalId = null;
+
+  function updateProgressLine(){
+    if(!gameState) return;
+    var elapsed = gameState.finished ? 0 : Math.max(0, Date.now() - gameState.wordStartedAt);
+    el.progress.textContent = 'WORD ' + (gameState.currentIndex + 1) + ' OF ' + gameState.wordList.length + '  ·  ' + fmtTime(elapsed);
+  }
+  function startWordTimer(){
+    stopWordTimer();
+    updateProgressLine();
+    timerIntervalId = setInterval(updateProgressLine, 1000);
+  }
+  function stopWordTimer(){
+    if(timerIntervalId){ clearInterval(timerIntervalId); timerIntervalId = null; }
+  }
+
+  function renderSidePanel(){
+    var hist = gameState.history || [];
+    var total = gameState.wordList.length;
+    var solved = hist.filter(function(h){ return h.solved; }).length;
+    var totalPoints = hist.reduce(function(s,h){ return s + (h.points || 0); }, 0);
+    el.sideCount.innerHTML = solved + ' <span>/ ' + total + ' correct</span>';
+    el.sidePoints.textContent = totalPoints + (totalPoints === 1 ? ' point' : ' points') + ' so far';
+
+    if(hist.length === 0){
+      el.sideHistory.innerHTML = '<div class="wb-hist-empty">no rounds completed yet</div>';
+    }else{
+      el.sideHistory.innerHTML = hist.map(function(h, i){
+        var markClass = h.solved ? 'wb-ok' : 'wb-fail';
+        var markChar = h.solved ? '✓' : '✗';
+        return '<div class="wb-hist-row">' +
+          '<div class="wb-hist-main">' +
+          '<span class="wb-hist-word">' + (i+1) + '. ' + escapeHtml(h.word) + '</span>' +
+          '<span class="wb-hist-mark ' + markClass + '">' + markChar + '</span>' +
+          '</div>' +
+          '<div class="wb-hist-meta">' + h.guessCount + ' ' + (h.guessCount === 1 ? 'try' : 'tries') + ' · ' + fmtTime(h.timeMs) + ' · +' + (h.points || 0) + ' pts</div>' +
+          '</div>';
+      }).join('');
+    }
   }
 
   /* ---------- screens ---------- */
@@ -435,6 +615,7 @@
     el.results.classList.add('wb-hidden');
   }
   function showLanding(){
+    stopWordTimer();
     hideAllScreens();
     el.landing.classList.remove('wb-hidden');
     var saved = loadState();
@@ -450,10 +631,12 @@
     el.play.classList.remove('wb-hidden');
     renderBoard();
     updateKeyboardColors();
-    renderProgress();
+    renderSidePanel();
     clearMessage();
+    startWordTimer();
   }
   function showResultsScreen(){
+    stopWordTimer();
     hideAllScreens();
     el.results.classList.remove('wb-hidden');
     renderResults();
@@ -466,15 +649,19 @@
       ? ('Nice work, ' + name + '! Here\'s how you did:')
       : "Nice work! Here's how you did:";
 
+    var totalPoints = hist.reduce(function(s,h){ return s + (h.points || 0); }, 0);
+    el.resultsScore.innerHTML = totalPoints + (totalPoints === 1 ? ' point' : ' points') + '<span> final score</span>';
+
     var rows = hist.map(function(h, i){
       var cls = h.solved ? 'wb-cell-solved' : 'wb-cell-failed';
       return '<tr><td>' + (i+1) + '. ' + escapeHtml(h.word) + '</td>' +
              '<td class="' + cls + '">' + fmtTime(h.timeMs) + (h.solved ? '' : ' ✗') + '</td>' +
-             '<td>' + h.guessCount + '/' + MAX_GUESSES + '</td></tr>';
+             '<td>' + h.guessCount + '/' + MAX_GUESSES + '</td>' +
+             '<td>' + (h.points || 0) + '</td></tr>';
     }).join('');
 
     el.resultsTable.innerHTML =
-      '<thead><tr><th>Word</th><th>Time</th><th>Guesses</th></tr></thead><tbody>' + rows + '</tbody>';
+      '<thead><tr><th>Word</th><th>Time</th><th>Guesses</th><th>Points</th></tr></thead><tbody>' + rows + '</tbody>';
 
     var totalTime = hist.reduce(function(s,h){ return s + h.timeMs; }, 0);
     var solvedCount = hist.filter(function(h){ return h.solved; }).length;
@@ -487,6 +674,10 @@
   function handleKey(key){
     if(locked) return;
     if(!gameState || gameState.finished) return;
+    if(confirmOpen){
+      if(key === 'ENTER') el.confirmYes.click();
+      return;
+    }
 
     if(key === 'BACK'){ current.letters.pop(); renderBoard(); return; }
     if(key === 'ENTER'){
@@ -495,7 +686,10 @@
         shakeCurrentRow();
         return;
       }
-      submitGuess(current.letters.join(''));
+      var guessWord = current.letters.join('');
+      showConfirm('Submit "' + guessWord + '" as your guess?', function(){
+        submitGuess(guessWord);
+      });
       return;
     }
     if(/^[A-Z]$/.test(key) && current.letters.length < 5){
@@ -517,8 +711,9 @@
     var usedAll = !won && board.length >= MAX_GUESSES;
 
     if(won || usedAll){
+      stopWordTimer();
       var timeMs = Date.now() - gameState.wordStartedAt;
-      gameState.history.push({ word: word, guessCount: board.length, timeMs: timeMs, solved: won });
+      gameState.history.push({ word: word, guessCount: board.length, timeMs: timeMs, solved: won, points: computePoints(board.length, won) });
 
       var finishedAllWords = gameState.currentIndex + 1 >= gameState.wordList.length;
       if(!finishedAllWords){
@@ -529,6 +724,7 @@
         gameState.finished = true;
       }
       saveState();
+      renderSidePanel();
       showMessage(won ? ('Nice! Solved in ' + board.length + ' 🎉') : ('Out of guesses — it was ' + word), won ? 'win' : 'lose');
 
       setTimeout(function(){
@@ -536,8 +732,9 @@
         if(gameState.finished){
           showResultsScreen();
         }else{
-          renderBoard(); updateKeyboardColors(); renderProgress();
+          renderBoard(); updateKeyboardColors();
           clearMessage();
+          startWordTimer();
         }
         locked = false;
       }, 1600);
@@ -577,12 +774,22 @@
   });
 
   el.restartBtn.addEventListener('click', function(){
-    if(!confirm('Start over with a fresh set of words? Your current progress will be cleared.')) return;
-    gameState = freshGameState(gameState.name);
-    saveState();
-    board = []; current = { letters: [] };
-    buildKeyboard();
-    showPlayScreen();
+    showConfirm('Start over with a fresh set of words? Your current progress will be cleared.', function(){
+      gameState = freshGameState(gameState.name);
+      saveState();
+      board = []; current = { letters: [] };
+      buildKeyboard();
+      showPlayScreen();
+    });
+  });
+
+  el.endBtn.addEventListener('click', function(){
+    showConfirm("End the game now? You'll see a scoreboard of the words you've completed so far.", function(){
+      stopWordTimer();
+      gameState.finished = true;
+      saveState();
+      showResultsScreen();
+    });
   });
 
   el.playAgainBtn.addEventListener('click', function(){
