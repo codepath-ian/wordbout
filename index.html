@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wordbout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --ink:#12141c;
+    --panel:#1b1e2a;
+    --panel-light:#242838;
+    --paper:#f4efe4;
+    --marigold:#e4a73a;
+    --marigold-dark:#c98f2a;
+    --correct:#5b8c5a;
+    --present:#d8a83b;
+    --absent:#3a3d4a;
+    --coral:#c1564a;
+    --text-primary:#f4efe4;
+    --text-secondary:#9ba0b3;
+    --border:#2a2e3e;
+  }
+  *{box-sizing:border-box;}
+  body,html{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--text-primary);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:20px 14px 40px;
+  }
+  .wb-wrap{width:100%;max-width:640px;}
+
+  .wb-header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+    border-bottom:1px solid var(--border);
+    padding-bottom:14px;
+    margin-bottom:18px;
+  }
+  .wb-title{
+    font-family:'Space Mono',monospace;
+    font-weight:700;
+    font-size:clamp(24px,5vw,34px);
+    letter-spacing:1px;
+    margin:0;
+    color:var(--paper);
+  }
+  .wb-title span{color:var(--marigold);}
+  .wb-tag{
+    font-family:'Space Mono',monospace;
+    font-size:12px;
+    letter-spacing:2px;
+    color:var(--text-secondary);
+    text-transform:uppercase;
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:5px 12px;
+  }
+
+  .wb-panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:28px 26px;
+    text-align:center;
+  }
+  .wb-sub{color:var(--text-secondary);font-size:15px;line-height:1.5;max-width:460px;margin:0 auto 20px;}
+  .wb-name-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center;}
+  .wb-input{
+    font-family:'Space Mono',monospace;
+    background:var(--ink);
+    border:1px solid var(--border);
+    color:var(--text-primary);
+    border-radius:8px;
+    padding:12px 14px;
+    font-size:15px;
+    width:220px;
+    outline:none;
+  }
+  .wb-input:focus{border-color:var(--marigold);}
+  .wb-btn{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    background:var(--marigold);
+    color:#1a1305;
+    border:none;
+    border-radius:8px;
+    padding:12px 20px;
+    font-size:15px;
+    cursor:pointer;
+    transition:transform .08s ease, background .15s ease;
+  }
+  .wb-btn:hover{background:var(--marigold-dark);}
+  .wb-btn:active{transform:scale(0.97);}
+  .wb-btn.wb-ghost{background:transparent;border:1px solid var(--border);color:var(--text-secondary);}
+  .wb-btn.wb-ghost:hover{border-color:var(--marigold);color:var(--paper);}
+
+  .wb-message{
+    font-family:'Space Mono',monospace;
+    font-size:13px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    background:var(--panel-light);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:8px 16px;
+    margin-bottom:14px;
+    min-height:16px;
+    text-align:center;
+    opacity:0;
+    transition:opacity .2s ease;
+  }
+  .wb-message.wb-show{opacity:1;}
+  .wb-message.wb-win{color:var(--correct);border-color:var(--correct);}
+  .wb-message.wb-lose{color:var(--coral);border-color:var(--coral);}
+  .wb-message.wb-error{color:var(--coral);border-color:var(--coral);}
+
+  .wb-progress{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:2px;color:var(--text-secondary);margin-bottom:10px;text-align:center;}
+
+  .wb-board-col{display:flex;flex-direction:column;align-items:center;}
+  .wb-board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;margin-bottom:20px;}
+  .wb-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+  .wb-tile{
+    width:clamp(40px,12vw,56px);
+    height:clamp(40px,12vw,56px);
+    border:2px solid var(--border);
+    border-radius:6px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Space Mono',monospace;
+    font-weight:700;
+    font-size:clamp(18px,5vw,26px);
+    color:var(--text-primary);
+    background:transparent;
+    text-transform:uppercase;
+  }
+  .wb-tile.wb-filled{border-color:var(--text-secondary);}
+  .wb-tile.wb-correct{background:var(--correct);border-color:var(--correct);color:var(--paper);}
+  .wb-tile.wb-present{background:var(--present);border-color:var(--present);color:#1a1305;}
+  .wb-tile.wb-absent{background:var(--absent);border-color:var(--absent);color:var(--text-secondary);}
+  .wb-row.wb-shake{animation:wb-shake .35s ease;}
+  @keyframes wb-shake{
+    0%,100%{transform:translateX(0);}
+    20%{transform:translateX(-6px);}
+    40%{transform:translateX(6px);}
+    60%{transform:translateX(-4px);}
+    80%{transform:translateX(4px);}
+  }
+
+  .wb-keyboard{display:flex;flex-direction:column;gap:6px;width:100%;max-width:480px;}
+  .wb-krow{display:flex;gap:5px;justify-content:center;}
+  .wb-key{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:12px;
+    background:var(--panel-light);
+    color:var(--text-primary);
+    border:none;
+    border-radius:5px;
+    height:46px;
+    min-width:30px;
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    text-transform:uppercase;
+    transition:background .15s ease;
+  }
+  .wb-key.wb-wide{flex:1.6;font-size:11px;}
+  .wb-key:hover{background:var(--border);}
+  .wb-key.wb-correct{background:var(--correct);color:var(--paper);}
+  .wb-key.wb-present{background:var(--present);color:#1a1305;}
+  .wb-key.wb-absent{background:var(--absent);color:var(--text-secondary);}
+
+  .wb-board-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;justify-content:center;}
+
+  .wb-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;margin:0 auto;max-width:420px;}
+  table.wb-results-table{border-collapse:collapse;width:100%;font-family:'Space Mono',monospace;font-size:13px;}
+  table.wb-results-table th, table.wb-results-table td{padding:9px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);}
+  table.wb-results-table thead th{background:var(--panel-light);color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;font-size:10px;}
+  table.wb-results-table tbody tr:last-child td{border-bottom:none;}
+  td.wb-cell-solved{color:var(--correct);}
+  td.wb-cell-failed{color:var(--coral);}
+  .wb-results-total{font-family:'Space Mono',monospace;font-size:13px;color:var(--marigold);margin:16px 0 0;}
+
+  .wb-hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+  <div class="wb-wrap">
+
+    <div class="wb-header">
+      <h1 class="wb-title">WORD<span>BOUT</span></h1>
+      <div class="wb-tag">SOLO</div>
+    </div>
+
+    <!-- LANDING -->
+    <div id="wb-landing" class="wb-panel">
+      <p class="wb-sub">Guess your way through a set of words, one after another — finish one and the next loads right away. At the end you'll get a personal scorecard with your time on every word.</p>
+      <div class="wb-name-row" style="margin-bottom:14px;">
+        <input id="wb-name-input" class="wb-input" type="text" maxlength="18" placeholder="your name (optional)" autocomplete="off" />
+      </div>
+      <div class="wb-name-row">
+        <button id="wb-start-btn" class="wb-btn">Start playing</button>
+        <button id="wb-continue-btn" class="wb-btn wb-ghost wb-hidden">Continue where I left off</button>
+      </div>
+    </div>
+
+    <!-- PLAY -->
+    <div id="wb-play" class="wb-hidden">
+      <div class="wb-message" id="wb-message"></div>
+      <div class="wb-board-col">
+        <div class="wb-progress" id="wb-progress"></div>
+        <div class="wb-board" id="wb-board"></div>
+        <div class="wb-keyboard" id="wb-keyboard"></div>
+        <div class="wb-board-actions">
+          <button class="wb-btn wb-ghost" id="wb-restart-btn">Restart with new words</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="wb-results" class="wb-panel wb-hidden">
+      <p class="wb-sub" id="wb-results-heading" style="margin-bottom:16px;"></p>
+      <div class="wb-table-wrap"><table class="wb-results-table" id="wb-results-table"></table></div>
+      <p class="wb-results-total" id="wb-results-total"></p>
+      <div class="wb-name-row" style="margin-top:20px;">
+        <button class="wb-btn" id="wb-playagain-btn">Play again</button>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+(function(){
+
+  var WORDS = ["CRANE","SLATE","GRAPE","PLANT","BRICK","STONE","FLAME","CLOUD","RIVER","TIGER",
+    "EAGLE","SHARK","WHALE","MOUSE","HORSE","SNAKE","PANDA","ROBIN","BREAD","TOAST",
+    "SUGAR","LEMON","PEACH","MANGO","OLIVE","CURRY","BROTH","CHESS","MUSIC","DANCE",
+    "PAINT","WRITE","BUILD","CARVE","SHAPE","STORM","FROST","BLAZE","SPARK","GLEAM",
+    "SHINE","TRAIN","PLANE","CABIN","BEACH","CLIFF","FIELD","WOODS","DUNES","HOUSE",
+    "TABLE","CHAIR","LIGHT","NIGHT","SUNNY","WINDY","RAINY","SMILE","LAUGH","DREAM",
+    "HEART","BRAVE","QUIET","QUICK","SHARP","SWEET","SALTY","PIZZA","PASTA","STEAK",
+    "SALAD","JUICE","WATER","CREAM","HONEY","VIVID","AMBER","CORAL","IVORY","EMBER",
+    "ASHEN","MAUVE","CANDY","MERRY","JOKER","GHOST","ROBOT","PIXEL","GLYPH","TOPAZ",
+    "MAGIC","FAIRY","MAGES","CROWN","SWORD","BROOK","GLADE","RIDGE","TRUNK","BLOOM"];
+  WORDS = Array.from(new Set(WORDS.filter(function(w){return /^[A-Z]{5}$/.test(w);})));
+
+  var STORAGE_KEY = "wordbout-solo-v1";
+  var MAX_GUESSES = 6;
+  var WORDS_PER_GAME = 6;
+
+  var gameState = null;   // persisted: {name, wordList, currentIndex, guessCount, wordStartedAt, history, finished}
+  var board = [];         // guesses for the CURRENT word only
+  var current = { letters: [] };
+  var locked = false;
+
+  var el = {
+    landing: document.getElementById('wb-landing'),
+    play: document.getElementById('wb-play'),
+    results: document.getElementById('wb-results'),
+    nameInput: document.getElementById('wb-name-input'),
+    startBtn: document.getElementById('wb-start-btn'),
+    continueBtn: document.getElementById('wb-continue-btn'),
+    message: document.getElementById('wb-message'),
+    progress: document.getElementById('wb-progress'),
+    board: document.getElementById('wb-board'),
+    keyboard: document.getElementById('wb-keyboard'),
+    restartBtn: document.getElementById('wb-restart-btn'),
+    resultsHeading: document.getElementById('wb-results-heading'),
+    resultsTable: document.getElementById('wb-results-table'),
+    resultsTotal: document.getElementById('wb-results-total'),
+    playAgainBtn: document.getElementById('wb-playagain-btn'),
+  };
+
+  /* ---------- persistence (local to this browser only) ---------- */
+  function loadState(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ return null; }
+  }
+  function saveState(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState)); }
+    catch(e){ console.error('could not save progress', e); }
+  }
+  function clearState(){
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+  }
+
+  function shuffledWords(){
+    var pool = WORDS.slice();
+    for(var i=pool.length-1;i>0;i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var tmp = pool[i]; pool[i]=pool[j]; pool[j]=tmp;
+    }
+    return pool;
+  }
+  function pickWordList(n){ return shuffledWords().slice(0, n); }
+
+  function freshGameState(name){
+    return {
+      name: name || '',
+      wordList: pickWordList(WORDS_PER_GAME),
+      currentIndex: 0,
+      guessCount: 0,
+      wordStartedAt: Date.now(),
+      history: [],
+      finished: false
+    };
+  }
+
+  function getFeedback(guess, answer){
+    var result = new Array(5).fill('absent');
+    var answerArr = answer.split('');
+    var guessArr = guess.split('');
+    for(var i=0;i<5;i++){
+      if(guessArr[i] === answerArr[i]){ result[i]='correct'; answerArr[i]=null; guessArr[i]=null; }
+    }
+    for(var j=0;j<5;j++){
+      if(guessArr[j]){
+        var idx = answerArr.indexOf(guessArr[j]);
+        if(idx !== -1){ result[j]='present'; answerArr[idx]=null; }
+      }
+    }
+    return result;
+  }
+
+  function fmtTime(ms){
+    var totalSec = Math.max(0, Math.round(ms/1000));
+    var m = Math.floor(totalSec/60);
+    var s = totalSec % 60;
+    return m + ':' + (s<10?'0':'') + s;
+  }
+  function escapeHtml(str){
+    var d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+  function showMessage(text, kind){
+    el.message.textContent = text;
+    el.message.className = 'wb-message wb-show' + (kind ? ' wb-' + kind : '');
+    if(kind !== 'win' && kind !== 'lose'){
+      clearTimeout(el.message._t);
+      el.message._t = setTimeout(function(){ el.message.classList.remove('wb-show'); }, 2200);
+    }
+  }
+  function clearMessage(){ el.message.classList.remove('wb-show'); }
+
+  /* ---------- keyboard ---------- */
+  var KB_ROWS = [
+    ['Q','W','E','R','T','Y','U','I','O','P'],
+    ['A','S','D','F','G','H','J','K','L'],
+    ['ENTER','Z','X','C','V','B','N','M','BACK']
+  ];
+  function buildKeyboard(){
+    el.keyboard.innerHTML = '';
+    KB_ROWS.forEach(function(row){
+      var rowEl = document.createElement('div');
+      rowEl.className = 'wb-krow';
+      row.forEach(function(key){
+        var btn = document.createElement('button');
+        btn.className = 'wb-key' + (key === 'ENTER' || key === 'BACK' ? ' wb-wide' : '');
+        btn.textContent = key === 'BACK' ? '⌫' : key;
+        btn.dataset.key = key;
+        btn.addEventListener('click', function(){ handleKey(key); });
+        rowEl.appendChild(btn);
+      });
+      el.keyboard.appendChild(rowEl);
+    });
+  }
+  function updateKeyboardColors(){
+    var best = {};
+    var rank = {absent:0, present:1, correct:2};
+    board.forEach(function(row){
+      if(!row.feedback) return;
+      row.letters.forEach(function(letter, i){
+        var fb = row.feedback[i];
+        if(!best[letter] || rank[fb] > rank[best[letter]]) best[letter] = fb;
+      });
+    });
+    el.keyboard.querySelectorAll('.wb-key').forEach(function(btn){
+      var k = btn.dataset.key;
+      btn.classList.remove('wb-correct','wb-present','wb-absent');
+      if(best[k]) btn.classList.add('wb-' + best[k]);
+    });
+  }
+
+  /* ---------- board ---------- */
+  function renderBoard(){
+    el.board.innerHTML = '';
+    for(var r=0;r<MAX_GUESSES;r++){
+      var rowEl = document.createElement('div');
+      rowEl.className = 'wb-row';
+      rowEl.dataset.row = r;
+      var completedRow = board[r];
+      var lettersToShow = completedRow ? completedRow.letters : (r === board.length ? current.letters : []);
+      for(var c=0;c<5;c++){
+        var tile = document.createElement('div');
+        tile.className = 'wb-tile';
+        var letter = lettersToShow[c];
+        if(letter){ tile.textContent = letter; tile.classList.add('wb-filled'); }
+        if(completedRow && completedRow.feedback) tile.classList.add('wb-' + completedRow.feedback[c]);
+        rowEl.appendChild(tile);
+      }
+      el.board.appendChild(rowEl);
+    }
+  }
+  function shakeCurrentRow(){
+    var rowEl = el.board.querySelector('[data-row="' + board.length + '"]');
+    if(rowEl){ rowEl.classList.add('wb-shake'); setTimeout(function(){ rowEl.classList.remove('wb-shake'); }, 400); }
+  }
+  function renderProgress(){
+    el.progress.textContent = 'WORD ' + (gameState.currentIndex + 1) + ' OF ' + gameState.wordList.length;
+  }
+
+  /* ---------- screens ---------- */
+  function hideAllScreens(){
+    el.landing.classList.add('wb-hidden');
+    el.play.classList.add('wb-hidden');
+    el.results.classList.add('wb-hidden');
+  }
+  function showLanding(){
+    hideAllScreens();
+    el.landing.classList.remove('wb-hidden');
+    var saved = loadState();
+    if(saved && !saved.finished && saved.history && saved.history.length >= 0 && saved.currentIndex < saved.wordList.length){
+      el.continueBtn.classList.remove('wb-hidden');
+    }else{
+      el.continueBtn.classList.add('wb-hidden');
+    }
+    el.nameInput.focus();
+  }
+  function showPlayScreen(){
+    hideAllScreens();
+    el.play.classList.remove('wb-hidden');
+    renderBoard();
+    updateKeyboardColors();
+    renderProgress();
+    clearMessage();
+  }
+  function showResultsScreen(){
+    hideAllScreens();
+    el.results.classList.remove('wb-hidden');
+    renderResults();
+  }
+
+  function renderResults(){
+    var hist = gameState.history || [];
+    var name = gameState.name;
+    el.resultsHeading.textContent = name
+      ? ('Nice work, ' + name + '! Here\'s how you did:')
+      : "Nice work! Here's how you did:";
+
+    var rows = hist.map(function(h, i){
+      var cls = h.solved ? 'wb-cell-solved' : 'wb-cell-failed';
+      return '<tr><td>' + (i+1) + '. ' + escapeHtml(h.word) + '</td>' +
+             '<td class="' + cls + '">' + fmtTime(h.timeMs) + (h.solved ? '' : ' ✗') + '</td>' +
+             '<td>' + h.guessCount + '/' + MAX_GUESSES + '</td></tr>';
+    }).join('');
+
+    el.resultsTable.innerHTML =
+      '<thead><tr><th>Word</th><th>Time</th><th>Guesses</th></tr></thead><tbody>' + rows + '</tbody>';
+
+    var totalTime = hist.reduce(function(s,h){ return s + h.timeMs; }, 0);
+    var solvedCount = hist.filter(function(h){ return h.solved; }).length;
+    el.resultsTotal.textContent = solvedCount + ' / ' + hist.length + ' solved · total time ' + fmtTime(totalTime);
+  }
+
+  /* ---------- gameplay ---------- */
+  async function handleKeyGuard(){ return true; }
+
+  function handleKey(key){
+    if(locked) return;
+    if(!gameState || gameState.finished) return;
+
+    if(key === 'BACK'){ current.letters.pop(); renderBoard(); return; }
+    if(key === 'ENTER'){
+      if(current.letters.length !== 5){
+        showMessage('Need 5 letters', 'error');
+        shakeCurrentRow();
+        return;
+      }
+      submitGuess(current.letters.join(''));
+      return;
+    }
+    if(/^[A-Z]$/.test(key) && current.letters.length < 5){
+      current.letters.push(key);
+      renderBoard();
+    }
+  }
+
+  function submitGuess(guessStr){
+    locked = true;
+    var word = gameState.wordList[gameState.currentIndex];
+    var feedback = getFeedback(guessStr, word);
+    board.push({ letters: guessStr.split(''), feedback: feedback });
+    current = { letters: [] };
+    renderBoard();
+    updateKeyboardColors();
+
+    var won = guessStr === word;
+    var usedAll = !won && board.length >= MAX_GUESSES;
+
+    if(won || usedAll){
+      var timeMs = Date.now() - gameState.wordStartedAt;
+      gameState.history.push({ word: word, guessCount: board.length, timeMs: timeMs, solved: won });
+
+      var finishedAllWords = gameState.currentIndex + 1 >= gameState.wordList.length;
+      if(!finishedAllWords){
+        gameState.currentIndex += 1;
+        gameState.wordStartedAt = Date.now();
+        gameState.guessCount = 0;
+      }else{
+        gameState.finished = true;
+      }
+      saveState();
+      showMessage(won ? ('Nice! Solved in ' + board.length + ' 🎉') : ('Out of guesses — it was ' + word), won ? 'win' : 'lose');
+
+      setTimeout(function(){
+        board = []; current = { letters: [] };
+        if(gameState.finished){
+          showResultsScreen();
+        }else{
+          renderBoard(); updateKeyboardColors(); renderProgress();
+          clearMessage();
+        }
+        locked = false;
+      }, 1600);
+    }else{
+      gameState.guessCount = board.length;
+      saveState();
+      locked = false;
+    }
+  }
+
+  /* ---------- controls ---------- */
+  document.addEventListener('keydown', function(e){
+    if(el.play.classList.contains('wb-hidden')) return;
+    var k = e.key.toUpperCase();
+    if(k === 'ENTER') handleKey('ENTER');
+    else if(k === 'BACKSPACE') handleKey('BACK');
+    else if(/^[A-Z]$/.test(k)) handleKey(k);
+  });
+
+  el.startBtn.addEventListener('click', function(){
+    var name = el.nameInput.value.trim().slice(0,18);
+    gameState = freshGameState(name);
+    saveState();
+    board = []; current = { letters: [] };
+    buildKeyboard();
+    showPlayScreen();
+  });
+  el.nameInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') el.startBtn.click(); });
+
+  el.continueBtn.addEventListener('click', function(){
+    var saved = loadState();
+    if(!saved){ return; }
+    gameState = saved;
+    board = []; current = { letters: [] };
+    buildKeyboard();
+    showPlayScreen();
+  });
+
+  el.restartBtn.addEventListener('click', function(){
+    if(!confirm('Start over with a fresh set of words? Your current progress will be cleared.')) return;
+    gameState = freshGameState(gameState.name);
+    saveState();
+    board = []; current = { letters: [] };
+    buildKeyboard();
+    showPlayScreen();
+  });
+
+  el.playAgainBtn.addEventListener('click', function(){
+    gameState = freshGameState(gameState.name);
+    saveState();
+    board = []; current = { letters: [] };
+    buildKeyboard();
+    showPlayScreen();
+  });
+
+  /* ---------- init ---------- */
+  function init(){
+    var saved = loadState();
+    if(saved && saved.finished){
+      gameState = saved;
+      showResultsScreen();
+    }else{
+      showLanding();
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
