@@ -289,7 +289,7 @@
 
     <div class="wb-header">
       <h1 class="wb-title">WORD<span>BOUT</span></h1>
-      <div class="wb-tag">ALL OPS NONWORK</div>
+      <div class="wb-tag">LFC NONWORK</div>
     </div>
 
     <!-- LANDING -->
@@ -355,16 +355,21 @@
 <script>
 (function(){
 
-  var WORDS = ["CRANE","SLATE","GRAPE","PLANT","BRICK","STONE","FLAME","CLOUD","RIVER","TIGER",
-    "EAGLE","SHARK","WHALE","MOUSE","HORSE","SNAKE","PANDA","ROBIN","BREAD","TOAST",
-    "SUGAR","LEMON","PEACH","MANGO","OLIVE","CURRY","BROTH","CHESS","MUSIC","DANCE",
-    "PAINT","WRITE","BUILD","CARVE","SHAPE","STORM","FROST","BLAZE","SPARK","GLEAM",
-    "SHINE","TRAIN","PLANE","CABIN","BEACH","CLIFF","FIELD","WOODS","DUNES","HOUSE",
-    "TABLE","CHAIR","LIGHT","NIGHT","SUNNY","WINDY","RAINY","SMILE","LAUGH","DREAM",
-    "HEART","BRAVE","QUIET","QUICK","SHARP","SWEET","SALTY","PIZZA","PASTA","STEAK",
-    "SALAD","JUICE","WATER","CREAM","HONEY","VIVID","AMBER","CORAL","IVORY","EMBER",
-    "ASHEN","MAUVE","CANDY","MERRY","JOKER","GHOST","ROBOT","PIXEL","GLYPH","TOPAZ",
-    "MAGIC","FAIRY","MAGES","CROWN","SWORD","BROOK","GLADE","RIDGE","TRUNK","BLOOM"];
+  // Word list is stored obfuscated (XOR + base64) rather than as plain text,
+  // so the answers aren't sitting in the page source in readable form.
+  var _WORD_KEY = "WORDBOUT";
+  var _WORD_BLOB = "FB0TCgccGRUDChUWAx8QBBsOHBAAHRwXHBwGCwwKExgWAhcHDgAAEAUGBAEQGxwTEh0XBQUDEAcfDgAPFQcUGBICHRERCh0bBRwXFwwOHhEHDhwAAx0aFh4BEBYHDhEAGA4BEBEaEhUFAxcJDQEFERYMGgkDARIbGAMbEgcMAAYFFhAWDRsdFx8KARcPGgYdFAsTCgEKBRUeAQYTEAYBERUaGwgGDBQGAQoBDAMfEAcDAAAJBB0aBwMNHgUYCgYEFh0ZAw4KFBkEBxsKBxsHFR4BAggDARAXFg0bCgAKFBcfDB4NBAkTHRIDFhMNABEHExocAREHGgEECgYFAAMQFx8OGxYOBhIcAwEbAwobBgEZAQsTCwERDQUOGwobHBgdGwoeBRcIHRAFChMJCgoUBgMNAAUUCgQBHgoGFRcGFh8EBxMWEhwCERIbAQUOGwwEHhUIBRIOBgAWHAYBAwQGFRsOFg4XBhYRAA4GARAMBxEWAhoLDAoMAh4ZGwADAhcRBQwdFgMDHAIYHQsBDw0QBhYcGgEMAhQBAQoRBQwLDBkSHQAdCAAeEQUIGgsRGwcbFQAGFAsXEBgQAwsUChsaBBYVHwUFBhYSFgYAHQ8OEhEEDAALFQEGAxgdFgYQABofEAMTAAcdHBAQCgYWFwEeFhsAHQk=";
+  function _decodeWords(blob, key){
+    var raw = atob(blob);
+    var out = "";
+    for(var i=0;i<raw.length;i++){
+      out += String.fromCharCode(raw.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+    }
+    var words = [];
+    for(var j=0;j<out.length;j+=5){ words.push(out.slice(j, j+5)); }
+    return words;
+  }
+  var WORDS = _decodeWords(_WORD_BLOB, _WORD_KEY);
   WORDS = Array.from(new Set(WORDS.filter(function(w){return /^[A-Z]{5}$/.test(w);})));
 
   var STORAGE_KEY = "wordbout-solo-v1";
@@ -599,10 +604,10 @@
         var markChar = h.solved ? '✓' : '✗';
         return '<div class="wb-hist-row">' +
           '<div class="wb-hist-main">' +
-          '<span class="wb-hist-word">' + (i+1) + '. ' + escapeHtml(h.word) + '</span>' +
+          '<span class="wb-hist-word">Round ' + (i+1) + '</span>' +
           '<span class="wb-hist-mark ' + markClass + '">' + markChar + '</span>' +
           '</div>' +
-          '<div class="wb-hist-meta">' + h.guessCount + ' ' + (h.guessCount === 1 ? 'try' : 'tries') + ' · ' + fmtTime(h.timeMs) + ' · +' + (h.points || 0) + ' pts</div>' +
+          '<div class="wb-hist-meta">+' + (h.points || 0) + ' pts · ' + fmtTime(h.timeMs) + '</div>' +
           '</div>';
       }).join('');
     }
