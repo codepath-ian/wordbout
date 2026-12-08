@@ -289,14 +289,14 @@
 
     <div class="wb-header">
       <h1 class="wb-title">WORD<span>BOUT</span></h1>
-      <div class="wb-tag">LFC NONWORK</div>
+      <div class="wb-tag">YEP 2026</div>
     </div>
 
     <!-- LANDING -->
     <div id="wb-landing" class="wb-panel">
       <p class="wb-sub">Guess your way through a set of words, one after another — finish one and the next loads right away. At the end you'll get a personal scorecard with your time on every word.</p>
       <div class="wb-name-row" style="margin-bottom:14px;">
-        <input id="wb-name-input" class="wb-input" type="text" maxlength="18" placeholder="your name (optional)" autocomplete="off" />
+        <input id="wb-name-input" class="wb-input" type="text" maxlength="18" placeholder="Your team name" autocomplete="off" />
       </div>
       <div class="wb-name-row">
         <button id="wb-start-btn" class="wb-btn">Start playing</button>
@@ -357,8 +357,10 @@
 
   // Word list is stored obfuscated (XOR + base64) rather than as plain text,
   // so the answers aren't sitting in the page source in readable form.
+  // This is a FIXED, constant-order set of 20 words: every game session
+  // plays the identical sequence, so results are comparable across teams.
   var _WORD_KEY = "WORDBOUT";
-  var _WORD_BLOB = "FB0TCgccGRUDChUWAx8QBBsOHBAAHRwXHBwGCwwKExgWAhcHDgAAEAUGBAEQGxwTEh0XBQUDEAcfDgAPFQcUGBICHRERCh0bBRwXFwwOHhEHDhwAAx0aFh4BEBYHDhEAGA4BEBEaEhUFAxcJDQEFERYMGgkDARIbGAMbEgcMAAYFFhAWDRsdFx8KARcPGgYdFAsTCgEKBRUeAQYTEAYBERUaGwgGDBQGAQoBDAMfEAcDAAAJBB0aBwMNHgUYCgYEFh0ZAw4KFBkEBxsKBxsHFR4BAggDARAXFg0bCgAKFBcfDB4NBAkTHRIDFhMNABEHExocAREHGgEECgYFAAMQFx8OGxYOBhIcAwEbAwobBgEZAQsTCwERDQUOGwobHBgdGwoeBRcIHRAFChMJCgoUBgMNAAUUCgQBHgoGFRcGFh8EBxMWEhwCERIbAQUOGwwEHhUIBRIOBgAWHAYBAwQGFRsOFg4XBhYRAA4GARAMBxEWAhoLDAoMAh4ZGwADAhcRBQwdFgMDHAIYHQsBDw0QBhYcGgEMAhQBAQoRBQwLDBkSHQAdCAAeEQUIGgsRGwcbFQAGFAsXEBgQAwsUChsaBBYVHwUFBhYSFgYAHQ8OEhEEDAALFQEGAxgdFgYQABofEAMTAAcdHBAQCgYWFwEeFhsAHQk=";
+  var _WORD_BLOB = "EAYTChYJBxsNCgIIFxwdFwUABQAWHQAXEhkdDQEKEgEWHRYGDg4bHxEDExcJHxkBGh8GDA0dGxcbDgEUERsaGQcIAAURHxMYGAwZFxIAGhgUHRsXEg0ZARkbARAHDhgABQ4RAQ==";
   function _decodeWords(blob, key){
     var raw = atob(blob);
     var out = "";
@@ -370,7 +372,7 @@
     return words;
   }
   var WORDS = _decodeWords(_WORD_BLOB, _WORD_KEY);
-  WORDS = Array.from(new Set(WORDS.filter(function(w){return /^[A-Z]{5}$/.test(w);})));
+  WORDS = WORDS.filter(function(w){return /^[A-Z]{5}$/.test(w);});
 
   var STORAGE_KEY = "wordbout-solo-v1";
   var MAX_GUESSES = 6;
@@ -423,15 +425,10 @@
     try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
   }
 
-  function shuffledWords(){
-    var pool = WORDS.slice();
-    for(var i=pool.length-1;i>0;i--){
-      var j = Math.floor(Math.random()*(i+1));
-      var tmp = pool[i]; pool[i]=pool[j]; pool[j]=tmp;
-    }
-    return pool;
-  }
-  function pickWordList(n){ return shuffledWords().slice(0, n); }
+  // Word order is constant on purpose (not shuffled): every team/session
+  // plays this exact sequence, in this exact order, so scores are fair
+  // to compare across simultaneous games.
+  function pickWordList(n){ return WORDS.slice(0, n); }
 
   function freshGameState(name){
     return {
